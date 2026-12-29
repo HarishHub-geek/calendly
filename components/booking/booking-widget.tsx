@@ -244,7 +244,7 @@ function Confirmation({
           <CalendarPlus /> Add to calendar
         </Button>
         <Button asChild variant="ghost" className="rounded-full">
-          <Link href={`/b/${cancelToken}`}>Manage booking</Link>
+          <Link href={`/b/${cancelToken}`}>Reschedule or cancel</Link>
         </Button>
       </div>
     </div>

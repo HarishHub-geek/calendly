@@ -1,12 +1,13 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { CalendarX, Check, Clock, Loader2, MapPin } from "lucide-react";
+import { ArrowLeft, CalendarClock, CalendarX, Check, Clock, Loader2, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HostAvatar } from "@/components/booking/public-shell";
+import { SlotPicker } from "@/components/booking/slot-picker";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,7 +19,9 @@ export function ManageBooking() {
   const { token } = useParams<{ token: string }>();
   const booking = useQuery(api.public.booking, { token });
   const cancel = useMutation(api.public.cancelByToken);
-  const [confirming, setConfirming] = useState(false);
+  const reschedule = useMutation(api.public.rescheduleByToken);
+  const [mode, setMode] = useState<"view" | "cancel" | "reschedule">("view");
+  const [timezone, setTimezone] = useState<string>();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +43,19 @@ export function ManageBooking() {
   const cancelled = booking.status === "cancelled";
   const past = booking.started;
 
+  async function onPick(start: number) {
+    setBusy(true);
+    try {
+      await reschedule({ token, start });
+      toast.success("Booking moved. A new invite is on its way.");
+      setMode("view");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onCancel() {
     setBusy(true);
     try {
@@ -50,6 +66,29 @@ export function ManageBooking() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (mode === "reschedule") {
+    return (
+      <Card wide>
+        <Button variant="ghost" size="sm" className="-ml-2 mb-4 rounded-full" onClick={() => setMode("view")} disabled={busy}>
+          <ArrowLeft /> Back
+        </Button>
+        <h1 className="font-display text-3xl font-light">Pick a new time</h1>
+        <p className="mt-2 mb-6 text-sm text-muted-foreground">
+          {booking.title} with {booking.host.name}. Currently {day}, {time.format(booking.startAt)}.
+        </p>
+        <div className={busy ? "pointer-events-none opacity-50" : undefined}>
+          <SlotPicker
+            eventTypeId={booking.eventTypeId}
+            timezone={timezone ?? tz}
+            onTimezoneChange={setTimezone}
+            onPick={onPick}
+            rescheduleToken={token}
+          />
+        </div>
+      </Card>
+    );
   }
 
   return (
@@ -81,14 +120,14 @@ export function ManageBooking() {
         <Button asChild className="mt-8 w-full rounded-full">
           <Link href={`/${booking.host.username}`}>Book another time</Link>
         </Button>
-      ) : past ? null : confirming ? (
+      ) : past ? null : mode === "cancel" ? (
         <div className="mt-8 space-y-3">
           <Label htmlFor="reason">
             Reason <span className="font-normal text-muted-foreground">(optional, shared with {booking.host.name})</span>
           </Label>
           <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} />
           <div className="flex gap-3">
-            <Button variant="ghost" className="flex-1 rounded-full" onClick={() => setConfirming(false)}>
+            <Button variant="ghost" className="flex-1 rounded-full" onClick={() => setMode("view")}>
               Keep booking
             </Button>
             <Button variant="destructive" className="flex-1 rounded-full" onClick={onCancel} disabled={busy}>
@@ -97,14 +136,19 @@ export function ManageBooking() {
           </div>
         </div>
       ) : (
-        <Button variant="outline" className="mt-8 w-full rounded-full" onClick={() => setConfirming(true)}>
-          Cancel this booking
-        </Button>
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <Button className="rounded-full" onClick={() => setMode("reschedule")}>
+            <CalendarClock /> Reschedule
+          </Button>
+          <Button variant="outline" className="rounded-full" onClick={() => setMode("cancel")}>
+            Cancel booking
+          </Button>
+        </div>
       )}
     </Card>
   );
 }
 
-function Card({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-xl rounded-[2rem] border bg-card p-6 shadow-2xl shadow-black/10 sm:p-10">{children}</div>;
+function Card({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
+  return <div className={`mx-auto ${wide ? "max-w-3xl" : "max-w-xl"} rounded-[2rem] border bg-card p-6 shadow-2xl shadow-black/10 sm:p-10`}>{children}</div>;
 }
