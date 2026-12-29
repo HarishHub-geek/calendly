@@ -2,7 +2,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
-import { bookableEventTypes, hostByUsername, openSlots, publicEventType, publicHost } from "./lib/booking";
+import { bookableEventTypes, bookingLimitError, hostByUsername, openSlots, publicEventType, publicHost } from "./lib/booking";
 import { getPlan } from "./lib/plan";
 
 const DAY = 24 * 60 * 60_000;
@@ -62,8 +62,12 @@ export const createBooking = mutation({
     guestTimezone: v.string(),
     notes: v.optional(v.string()),
     answers: v.optional(v.array(v.object({ label: v.string(), value: v.string() }))),
+    website: v.optional(v.string()), // honeypot: hidden in the form, only bots fill it in
   },
   handler: async (ctx, args) => {
+    // Pretend it worked so bots don't learn they were caught.
+    if (args.website) return { cancelToken: crypto.randomUUID().replaceAll("-", "") };
+
     const guestName = args.guestName.trim();
     const guestEmail = args.guestEmail.trim().toLowerCase();
     const notes = args.notes?.trim() || undefined;
@@ -81,6 +85,14 @@ export const createBooking = mutation({
     if (!eventType || !host || !(await bookableEventTypes(ctx, host)).some((e) => e._id === eventType._id)) {
       throw new ConvexError("This event isn't taking bookings right now.");
     }
+
+    const recent = await ctx.db
+      .query("bookings")
+      .withIndex("by_guestEmail", (q) => q.eq("guestEmail", guestEmail))
+      .order("desc")
+      .take(30);
+    const limited = bookingLimitError(recent, host._id, Date.now());
+    if (limited) throw new ConvexError(limited);
 
     // Custom questions (Pro): keep only answers to real questions, and require the required ones.
     const questions = (await getPlan(ctx, host)) === "pro" ? (eventType.questions ?? []) : [];

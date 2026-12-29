@@ -186,6 +186,7 @@ function BookingForm({
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ""));
+  const [honeypot, setHoneypot] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -199,6 +200,7 @@ function BookingForm({
         guestEmail: email,
         guestTimezone: timezone,
         notes,
+        website: honeypot,
         answers: questions.map((q, i) => ({ label: q.label, value: answers[i] })),
       });
       onBooked(cancelToken);
@@ -213,6 +215,17 @@ function BookingForm({
   return (
     <form onSubmit={onSubmit} className="max-w-md space-y-5">
       <h2 className="font-display text-2xl font-light">Your details</h2>
+      {/* Honeypot: invisible to people, tempting to bots. */}
+      <input
+        type="text"
+        name="website"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoComplete="name" autoFocus />
