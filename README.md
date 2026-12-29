@@ -9,6 +9,7 @@ A scheduling app in the spirit of Calendly. Hosts set their weekly hours, share 
 - **Event types** with custom booking questions (Pro)
 - **Guests can reschedule or cancel** from the link in their email, no account needed
 - **Emails** for confirmed, rescheduled and cancelled bookings, a reminder 24 hours before, and `.ics` invites that update in place
+- **Calendar check**: hosts paste their private iCal link (Google, Outlook or Apple) and those events block booking times, refreshed every 15 minutes
 - **Double-booking safe**: the slot is re-checked inside the same database transaction that creates the booking
 - **Free and Pro plans** through Stripe
 - **Spam guard**: a hidden honeypot field and per-email booking limits
@@ -36,7 +37,9 @@ Point the Clerk and Stripe webhooks at your Convex deployment's `.convex.site` U
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests (Vitest) for slots, availability, usernames, invites and booking limits |
+| `npm test` | Unit tests (Vitest) for slots, availability, usernames, invites, calendar feeds and booking limits |
+
+If tests suddenly fail with "failed to find the current suite", delete `node_modules/.vite` and run them again.
 
 ## How booking works
 
