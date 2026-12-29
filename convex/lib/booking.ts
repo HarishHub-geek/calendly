@@ -69,3 +69,21 @@ export function publicEventType(e: Doc<"eventTypes">) {
     questions: e.questions ?? [],
   };
 }
+
+const HOUR = 60 * 60_000;
+export const MAX_BOOKINGS_PER_EMAIL_PER_HOUR = 5;
+export const MAX_UPCOMING_PER_GUEST_PER_HOST = 3;
+
+type PastBooking = { hostId: string; status: string; startAt: number; _creationTime: number };
+
+/**
+ * Cheap abuse guard for the public booking form. Returns a message when this guest email is
+ * booking too much, otherwise null. `recent` is that email's latest bookings, newest first.
+ */
+export function bookingLimitError(recent: PastBooking[], hostId: string, now: number): string | null {
+  const lastHour = recent.filter((b) => b._creationTime > now - HOUR).length;
+  if (lastHour >= MAX_BOOKINGS_PER_EMAIL_PER_HOUR) return "Too many bookings from this email just now. Please try again later.";
+  const upcomingWithHost = recent.filter((b) => b.hostId === hostId && b.status === "confirmed" && b.startAt > now).length;
+  if (upcomingWithHost >= MAX_UPCOMING_PER_GUEST_PER_HOST) return "You already have several upcoming bookings with this host. Cancel one first.";
+  return null;
+}

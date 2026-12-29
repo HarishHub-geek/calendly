@@ -38,7 +38,8 @@ export default defineSchema({
   })
     .index("by_host_start", ["hostId", "startAt"])
     .index("by_eventType", ["eventTypeId"])
-    .index("by_cancelToken", ["cancelToken"]),
+    .index("by_cancelToken", ["cancelToken"])
+    .index("by_guestEmail", ["guestEmail"]),
 
   users: defineTable({
     clerkId: v.string(),
