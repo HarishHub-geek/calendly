@@ -5,6 +5,7 @@ import { useMutation } from "convex/react";
 import { Loader2, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CalendarSync } from "@/components/dashboard/calendar-sync";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Button } from "@/components/ui/button";
@@ -114,6 +115,8 @@ function Editor({ user }: { user: Doc<"users"> }) {
             <NumberSelect id="horizon" value={a.maxDaysAhead} options={HORIZONS} label={(d) => `${d} days ahead`} onChange={(maxDaysAhead) => set({ maxDaysAhead })} />
           </Rule>
         </section>
+
+        <CalendarSync user={user} />
 
         {/* Days off */}
         <section className="rounded-[1.75rem] border bg-card p-6">
