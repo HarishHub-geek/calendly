@@ -4,6 +4,7 @@ import { getPlan } from "./plan";
 import { getSlots } from "./slots";
 
 const MAX_EVENT_MS = 8 * 60 * 60_000; // longest allowed event; bounds the busy-time lookup
+const MAX_EXTERNAL_SPAN_MS = 14 * 24 * 60 * 60_000; // longest busy block we expect from a calendar feed
 
 /**
  * Event types guests can book right now. On Free only the oldest active one is bookable,
@@ -18,14 +19,24 @@ export async function bookableEventTypes(ctx: QueryCtx, host: Doc<"users">) {
   return (await getPlan(ctx, host)) === "pro" ? active : active.slice(0, 1);
 }
 
-/** Confirmed bookings that overlap [from, to), plus the host's buffer around them. `ignore` skips one booking (the one being rescheduled). */
+/**
+ * Busy time overlapping [from, to), plus the host's buffer around it: confirmed bookings and,
+ * if the host connected a calendar feed, their other events. `ignore` skips one booking (the one being rescheduled).
+ */
 export async function busyRanges(ctx: QueryCtx, hostId: Id<"users">, from: number, to: number, bufferMinutes: number, ignore?: Id<"bookings">) {
   const pad = bufferMinutes * 60_000;
   const bookings = await ctx.db
     .query("bookings")
     .withIndex("by_host_start", (q) => q.eq("hostId", hostId).gte("startAt", from - MAX_EVENT_MS - pad).lt("startAt", to + pad))
     .collect();
-  return bookings.filter((b) => b.status === "confirmed" && b._id !== ignore).map((b) => ({ start: b.startAt, end: b.endAt }));
+  const external = await ctx.db
+    .query("externalBusy")
+    .withIndex("by_user_start", (q) => q.eq("userId", hostId).gte("start", from - MAX_EXTERNAL_SPAN_MS).lt("start", to + pad))
+    .collect();
+  return [
+    ...bookings.filter((b) => b.status === "confirmed" && b._id !== ignore).map((b) => ({ start: b.startAt, end: b.endAt })),
+    ...external.filter((e) => e.end > from - pad).map((e) => ({ start: e.start, end: e.end })),
+  ];
 }
 
 /** Open start times (UTC ms) for an event type between `from` and `to`. */
