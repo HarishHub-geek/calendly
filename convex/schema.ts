@@ -56,7 +56,19 @@ export default defineSchema({
     minNoticeMinutes: v.number(),
     maxDaysAhead: v.number(),
     blockedDates: v.array(v.string()),
+    // Optional private iCal feed (Google, Outlook or Apple "secret address"). Its events block booking times.
+    icalUrl: v.optional(v.string()),
+    icalSyncedAt: v.optional(v.number()),
+    icalError: v.optional(v.string()),
   })
     .index("by_clerkId", ["clerkId"])
-    .index("by_username", ["username"]),
+    .index("by_username", ["username"])
+    .index("by_icalUrl", ["icalUrl"]),
+
+  // Busy time copied from each host's calendar feed by convex/calendar.ts. Replaced on every sync.
+  externalBusy: defineTable({
+    userId: v.id("users"),
+    start: v.number(), // UTC ms
+    end: v.number(),
+  }).index("by_user_start", ["userId", "start"]),
 });

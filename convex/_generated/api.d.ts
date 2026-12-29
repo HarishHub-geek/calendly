@@ -11,6 +11,8 @@
 import type * as accounts from "../accounts.js";
 import type * as billing from "../billing.js";
 import type * as bookings from "../bookings.js";
+import type * as calendar from "../calendar.js";
+import type * as crons from "../crons.js";
 import type * as emails from "../emails.js";
 import type * as eventTypes from "../eventTypes.js";
 import type * as http from "../http.js";
@@ -19,6 +21,7 @@ import type * as lib_availability from "../lib/availability.js";
 import type * as lib_booking from "../lib/booking.js";
 import type * as lib_emailTemplate from "../lib/emailTemplate.js";
 import type * as lib_eventType from "../lib/eventType.js";
+import type * as lib_ical from "../lib/ical.js";
 import type * as lib_ics from "../lib/ics.js";
 import type * as lib_plan from "../lib/plan.js";
 import type * as lib_slots from "../lib/slots.js";
@@ -37,6 +40,8 @@ declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   billing: typeof billing;
   bookings: typeof bookings;
+  calendar: typeof calendar;
+  crons: typeof crons;
   emails: typeof emails;
   eventTypes: typeof eventTypes;
   http: typeof http;
@@ -45,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "lib/booking": typeof lib_booking;
   "lib/emailTemplate": typeof lib_emailTemplate;
   "lib/eventType": typeof lib_eventType;
+  "lib/ical": typeof lib_ical;
   "lib/ics": typeof lib_ics;
   "lib/plan": typeof lib_plan;
   "lib/slots": typeof lib_slots;
