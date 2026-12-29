@@ -65,7 +65,11 @@ export const purge = internalMutation({
       .query("eventTypes")
       .withIndex("by_user_slug", (q) => q.eq("userId", userId))
       .collect();
-    for (const doc of [...bookings, ...eventTypes]) await ctx.db.delete(doc._id);
+    const busy = await ctx.db
+      .query("externalBusy")
+      .withIndex("by_user_start", (q) => q.eq("userId", userId))
+      .collect();
+    for (const doc of [...bookings, ...eventTypes, ...busy]) await ctx.db.delete(doc._id);
     if (await ctx.db.get(userId)) await ctx.db.delete(userId);
   },
 });
