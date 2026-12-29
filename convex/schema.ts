@@ -35,6 +35,7 @@ export default defineSchema({
     cancelToken: v.string(), // secret in the guest's email link; the only "login" guests have
     cancelledBy: v.optional(v.union(v.literal("host"), v.literal("guest"))),
     cancelReason: v.optional(v.string()),
+    rescheduleCount: v.optional(v.number()), // also the SEQUENCE in calendar invites
   })
     .index("by_host_start", ["hostId", "startAt"])
     .index("by_eventType", ["eventTypeId"])

@@ -18,18 +18,18 @@ export async function bookableEventTypes(ctx: QueryCtx, host: Doc<"users">) {
   return (await getPlan(ctx, host)) === "pro" ? active : active.slice(0, 1);
 }
 
-/** Confirmed bookings that overlap [from, to), plus the host's buffer around them. */
-export async function busyRanges(ctx: QueryCtx, hostId: Id<"users">, from: number, to: number, bufferMinutes: number) {
+/** Confirmed bookings that overlap [from, to), plus the host's buffer around them. `ignore` skips one booking (the one being rescheduled). */
+export async function busyRanges(ctx: QueryCtx, hostId: Id<"users">, from: number, to: number, bufferMinutes: number, ignore?: Id<"bookings">) {
   const pad = bufferMinutes * 60_000;
   const bookings = await ctx.db
     .query("bookings")
     .withIndex("by_host_start", (q) => q.eq("hostId", hostId).gte("startAt", from - MAX_EVENT_MS - pad).lt("startAt", to + pad))
     .collect();
-  return bookings.filter((b) => b.status === "confirmed").map((b) => ({ start: b.startAt, end: b.endAt }));
+  return bookings.filter((b) => b.status === "confirmed" && b._id !== ignore).map((b) => ({ start: b.startAt, end: b.endAt }));
 }
 
 /** Open start times (UTC ms) for an event type between `from` and `to`. */
-export async function openSlots(ctx: QueryCtx, host: Doc<"users">, eventType: Doc<"eventTypes">, from: number, to: number) {
+export async function openSlots(ctx: QueryCtx, host: Doc<"users">, eventType: Doc<"eventTypes">, from: number, to: number, ignore?: Id<"bookings">) {
   return getSlots({
     timezone: host.timezone,
     weeklyHours: host.weeklyHours,
@@ -38,7 +38,7 @@ export async function openSlots(ctx: QueryCtx, host: Doc<"users">, eventType: Do
     minNoticeMinutes: host.minNoticeMinutes,
     maxDaysAhead: host.maxDaysAhead,
     durationMinutes: eventType.durationMinutes,
-    busy: await busyRanges(ctx, host._id, from, to, host.bufferMinutes),
+    busy: await busyRanges(ctx, host._id, from, to, host.bufferMinutes, ignore),
     from,
     to,
     now: Date.now(),
