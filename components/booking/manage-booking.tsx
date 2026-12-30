@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { errorMessage } from "@/lib/errors";
+import { formatZone } from "@/lib/format";
 
 export function ManageBooking() {
   const { token } = useParams<{ token: string }>();
@@ -105,9 +106,12 @@ export function ManageBooking() {
         <p className="flex items-center gap-3">
           <HostAvatar name={booking.host.name} imageUrl={booking.host.imageUrl} className="size-6" /> with {booking.host.name}
         </p>
-        <p className="flex items-center gap-3">
-          <Clock className="size-4 text-muted-foreground" />
-          {day}, {time.format(booking.startAt)} – {time.format(booking.endAt)}
+        <p className="flex items-start gap-3">
+          <Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span>
+            {day}, {time.format(booking.startAt)} – {time.format(booking.endAt)}
+            <span className="block text-xs text-muted-foreground">{formatZone(tz)} time</span>
+          </span>
         </p>
         {booking.location && !cancelled && (
           <p className="flex items-center gap-3 break-all">

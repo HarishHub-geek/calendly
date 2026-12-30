@@ -15,7 +15,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { buildIcs } from "@/convex/lib/ics";
 import { errorMessage } from "@/lib/errors";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatZone } from "@/lib/format";
 
 type Props = {
   host: { name: string; username: string; imageUrl?: string };
@@ -97,7 +97,7 @@ export function BookingWidget({ host, eventType }: Props) {
           )}
 
           {step === "done" && slot && booked && (
-            <Confirmation host={host} title={eventType.title} slot={slot} durationMinutes={eventType.durationMinutes} when={`${dayFmt.format(slot)}, ${timeFmt.format(slot)}`} booked={booked} />
+            <Confirmation host={host} title={eventType.title} slot={slot} durationMinutes={eventType.durationMinutes} when={`${dayFmt.format(slot)}, ${timeFmt.format(slot)} (${formatZone(timezone)})`} booked={booked} />
           )}
         </section>
       </div>

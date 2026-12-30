@@ -5,3 +5,8 @@ export function formatDuration(minutes: number) {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** "America/New_York" -> "America/New York", easier to read next to a time. */
+export function formatZone(timezone: string) {
+  return timezone.replaceAll("_", " ");
+}
