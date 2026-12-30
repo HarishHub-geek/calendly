@@ -104,10 +104,12 @@ await page.getByText("Booking not found").waitFor({ timeout: 30000 });
 await shot(page, "11-booking-not-found");
 await open(page, "/no-such-page-here/nothing");
 await shot(page, "12-not-found");
-await open(page, "/sign-in");
-await shot(page, "13-sign-in");
-await open(page, "/sign-up");
-await shot(page, "14-sign-up");
+// Clerk's form is loaded from Clerk's servers. With placeholder keys it never appears, so say so in the file name.
+for (const [name, path] of [["13-sign-in", "/sign-in"], ["14-sign-up", "/sign-up"]]) {
+  await open(page, path);
+  const form = await page.locator("input[name=identifier], input[name=emailAddress], .cl-rootBox").first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await shot(page, form ? name : `${name}-frame-only`);
+}
 await ctx.close();
 
 // ---------- Signed-in pages ----------
