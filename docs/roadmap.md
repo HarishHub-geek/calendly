@@ -22,13 +22,13 @@
 - **`getPlan` is called on every public query** (Stripe component lookup). Fine now; cache on the user row if it grows.
 - **Dashboard lists load all of a host's bookings** (`bookings.list`). Paginate when a host has thousands.
 - **One availability schedule per host.**
-- **Backend functions have no automated tests** against a database; only the pure logic does.
+- **Signed-in host functions and webhooks** have no automated tests. The guest-side backend is covered by the e2e script (`npm run e2e`), which needs a running deployment and is not in CI.
 - **Intermittent test-runner failure on Windows** (see [automated tests](automated-tests.md)).
 
 ## Suggested next steps, in order of value
 
 1. **Verify guest email** (confirmation link) and add **Turnstile or hCaptcha** to the booking form.
-2. **`convex-test` tests** for `createBooking`, `rescheduleByToken`, plan gating and cancellation.
+2. **Run `npm run e2e` in CI** against an anonymous local deployment, and add **`convex-test`** tests for plan gating and the host-only functions.
 3. **Host-side reschedule** and a "resend confirmation" action.
 4. **Second reminder** (one hour before) and optional SMS later.
 5. **Per-event settings**: own buffer, daily limit, own hours.

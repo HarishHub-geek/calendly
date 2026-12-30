@@ -20,11 +20,18 @@ All of these test **plain functions** in `convex/lib/`. That was a design choice
 the logic that is easy to get wrong (time zones, recurrence, invites) is separated from the database so it can be tested
 fast and exhaustively.
 
+## End-to-end script (real backend)
+
+`npm run e2e` runs 38 checks against a real Convex deployment through the same client the website uses: booking,
+double-booking, buffers, reschedule, cancel and the spam limits. It covers the Convex functions that the unit tests above
+deliberately leave out. See [end-to-end checks and screenshots](e2e-and-screenshots.md). It needs a running deployment and a
+seeded host, so it is not part of `npm test` or CI.
+
 ## What is not covered by automated tests
 
 These need real services or a browser and are verified by hand with the [manual testing guide](manual-testing.md):
 
-- The Convex functions themselves (`createBooking`, `rescheduleByToken`, `cancelByToken`, plan gating, webhooks).
+- Plan gating and the Clerk and Stripe webhooks (the guest-side functions are covered by `npm run e2e`).
   Testing them with `convex-test` is a good next step, but the Stripe and Resend components need mocking first.
 - The React screens (booking widget, manage page, dashboard).
 - Email delivery, Stripe checkout and the Clerk and Stripe webhooks.

@@ -50,11 +50,12 @@ In the **guest** browser (signed out, or a different user), open `/<host-usernam
 
 - [ ] **Expect:** host name, avatar, one event card, and "Powered by Slotify" branding (Free plan).
 - [ ] Open the event. **Expect:** a month calendar with only bookable days enabled; days off, Sundays, and days past the 30-day limit are greyed out.
+- [ ] Late in the month, if no day is left, **Expect:** the calendar moves on by itself to the next month that has open times.
 - [ ] Pick a day. **Expect:** time buttons every 30 minutes inside the host's hours; nothing earlier than 4 hours from now.
 - [ ] Change the guest time zone dropdown. **Expect:** the same slots re-label in the new zone; the host's hours do not move.
 - [ ] Pick a time. **Expect:** *Back* works and the same month and day are still selected.
 - [ ] Submit with an empty name or a bad email. **Expect:** a clear message.
-- [ ] Submit properly with your Resend email. **Expect:** "You're booked." screen.
+- [ ] Submit properly with your Resend email. **Expect:** "You're booked." screen, with the time followed by your time zone, e.g. "(Asia/Calcutta)".
 - [ ] **Expect (host browser):** the dashboard *Upcoming* tab shows the booking; the slot has vanished from the guest page after you reload it. Buffer: the slot 15 minutes either side is gone too.
 - [ ] Check the inbox(es). **Expect:** a "Confirmed" email to the guest with an `invite.ics` attachment and a *Manage booking* button; a "New booking" email to the host with a calendar file.
 
@@ -70,7 +71,7 @@ In the **guest** browser (signed out, or a different user), open `/<host-usernam
 
 Open the *Manage booking* link from the email (`/b/<token>`).
 
-- [ ] **Expect:** title, host, time in the guest's time zone, location, and two buttons: *Reschedule* and *Cancel booking*.
+- [ ] **Expect:** title, host, the time with "<zone> time" underneath it, location, and two buttons: *Reschedule* and *Cancel booking*.
 
 ### E1. Reschedule
 
@@ -103,7 +104,7 @@ Reminders go out 24 hours before the meeting. Only bookings made more than 24 ho
 ## G. Host dashboard
 
 - [ ] *Overview*: your public link with a copy button and an open-in-new-tab button, plus upcoming meetings.
-- [ ] *Bookings* tabs: Upcoming, Past, Cancelled show the right items.
+- [ ] *Bookings* tabs: Upcoming, Past, Cancelled show the right items. A line under the heading says which time zone the times are in; when a guest is in a different zone, their local time shows next to the meeting time ("2:30 PM for them (Asia/Kolkata)").
 - [ ] Cancel an upcoming booking from the host side with a reason. **Expect:** guest gets a cancellation email naming the host; the booking moves to *Cancelled*.
 - [ ] Past meetings cannot be cancelled: "This meeting is already over." (Make one by temporarily editing `startAt`/`endAt` in the Convex data page.)
 
