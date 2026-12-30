@@ -39,8 +39,6 @@ Point the Clerk and Stripe webhooks at your Convex deployment's `.convex.site` U
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (Vitest) for slots, availability, usernames, invites, calendar feeds and booking limits |
 
-If tests suddenly fail with "failed to find the current suite", delete `node_modules/.vite` and run them again.
-
 ## How booking works
 
 Scheduling logic lives in plain functions under `convex/lib/` (`slots.ts`, `availability.ts`, `ics.ts`) so it can be unit tested without a database. The Convex functions in `convex/public.ts` are the only ones guests can call, and they never return the host's email or account id.
