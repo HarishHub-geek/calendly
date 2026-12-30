@@ -2,9 +2,9 @@
 
 import { TZDate } from "@date-fns/tz";
 import { useQuery } from "convex/react";
-import { format, parseISO, startOfMonth } from "date-fns";
+import { addMonths, format, parseISO, startOfMonth } from "date-fns";
 import { Globe, Loader2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TimezoneSelect } from "@/components/timezone-select";
 import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,8 @@ type Props = {
 export function SlotPicker({ eventTypeId, timezone, onTimezoneChange, onPick, rescheduleToken }: Props) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [pickedDate, setPickedDate] = useState<string>();
+  const hops = useRef(0); // automatic jumps to a later month
+  const userMoved = useRef(false);
 
   // Month boundaries in the guest's time zone, as UTC ms.
   const from = new TZDate(month.getFullYear(), month.getMonth(), 1, timezone).getTime();
@@ -42,6 +44,15 @@ export function SlotPicker({ eventTypeId, timezone, onTimezoneChange, onPick, re
     return map;
   }, [slots, timezone]);
 
+  // Late in a month there may be nothing left. Move on to the next month with open times
+  // (up to 3 hops), unless the guest has already chosen a month themselves.
+  useEffect(() => {
+    if (slots?.length === 0 && !userMoved.current && hops.current < 3) {
+      hops.current += 1;
+      setMonth((m) => addMonths(m, 1));
+    }
+  }, [slots]);
+
   // Default to the first open day once slots load; keep the guest's pick while it's still open.
   const day = pickedDate && byDay.has(pickedDate) ? pickedDate : byDay.keys().next().value;
   const timeFmt = new Intl.DateTimeFormat(undefined, { timeZone: timezone, hour: "numeric", minute: "2-digit" });
@@ -54,7 +65,10 @@ export function SlotPicker({ eventTypeId, timezone, onTimezoneChange, onPick, re
         <Calendar
           mode="single"
           month={month}
-          onMonthChange={setMonth}
+          onMonthChange={(m) => {
+            userMoved.current = true;
+            setMonth(m);
+          }}
           selected={day ? parseISO(day) : undefined}
           onSelect={(d) => d && setPickedDate(format(d, "yyyy-MM-dd"))}
           disabled={(d) => !byDay.has(format(d, "yyyy-MM-dd"))}
