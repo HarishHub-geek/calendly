@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/errors";
+import { formatZone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -37,7 +38,10 @@ export function BookingsPanel({ timezone }: { timezone: string }) {
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="font-display text-2xl font-light">Bookings</h2>
+        <div>
+          <h2 className="font-display text-2xl font-light">Bookings</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Times in your time zone, {formatZone(timezone)}</p>
+        </div>
         <div className="flex rounded-full border bg-card p-1 text-sm">
           {TABS.map((t) => (
             <button
@@ -83,16 +87,20 @@ export function BookingsPanel({ timezone }: { timezone: string }) {
 function BookingRow({ booking: b, timezone, onCancel }: { booking: Doc<"bookings">; timezone: string; onCancel?: () => void }) {
   const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, { timeZone: timezone, ...o });
   const time = fmt({ hour: "numeric", minute: "2-digit" });
+  // The guest's own clock, shown only when it differs, so hosts know what time it is for them.
+  const theirs = new Intl.DateTimeFormat(undefined, { timeZone: b.guestTimezone, hour: "numeric", minute: "2-digit" }).format(b.startAt);
+  const differs = theirs !== time.format(b.startAt);
 
   return (
-    <li className={cn("flex flex-col gap-4 rounded-[1.5rem] border bg-card p-5 sm:flex-row sm:items-center", b.status === "cancelled" && "opacity-60")}>
-      <div className="flex w-16 shrink-0 flex-col items-center rounded-2xl bg-accent py-2 text-accent-foreground">
+    <li className={cn("flex flex-wrap items-start gap-4 rounded-[1.5rem] border bg-card p-4 sm:flex-nowrap sm:items-center sm:p-5", b.status === "cancelled" && "opacity-60")}>
+      <div className="flex w-14 shrink-0 sm:w-16 flex-col items-center rounded-2xl bg-accent py-2 text-accent-foreground">
         <span className="text-[10px] uppercase tracking-[0.2em]">{fmt({ month: "short" }).format(b.startAt)}</span>
         <span className="font-display text-2xl font-light leading-none">{fmt({ day: "numeric" }).format(b.startAt)}</span>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="text-sm text-muted-foreground">
           {fmt({ weekday: "long" }).format(b.startAt)}, {time.format(b.startAt)} – {time.format(b.endAt)}
+          {differs && <span className="text-xs"> · {theirs} for them ({formatZone(b.guestTimezone)})</span>}
         </p>
         <p className="mt-0.5 font-medium">
           {b.title} <span className="font-normal text-muted-foreground">with</span> {b.guestName}
@@ -124,7 +132,7 @@ function BookingRow({ booking: b, timezone, onCancel }: { booking: Doc<"bookings
         )}
       </div>
       {onCancel && (
-        <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={onCancel}>
+        <Button variant="outline" size="sm" className="w-full shrink-0 rounded-full sm:w-auto" onClick={onCancel}>
           Cancel
         </Button>
       )}
