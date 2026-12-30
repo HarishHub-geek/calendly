@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local Claude Code config
 .claude/
+
+# saved browser sessions used by the screenshot script
+/.auth/
