@@ -22,7 +22,8 @@ async function rejects(name, fn, pattern) {
     bad(name, "expected an error but it succeeded");
   } catch (e) {
     const msg = String(e?.data ?? e?.message ?? e);
-    pattern.test(msg) ? ok(`${name} -> "${msg}"`) : bad(name, `wrong error: ${msg}`);
+    if (pattern.test(msg)) ok(`${name} -> "${msg}"`);
+    else bad(name, `wrong error: ${msg}`);
   }
 }
 
@@ -96,10 +97,9 @@ slots = await slotsFor();
 check("old time is free again", slots.includes(A));
 check("new time is blocked", !slots.includes(B));
 await rejects("rescheduling to the same time", () => m("public:rescheduleByToken", { token: a.cancelToken, start: B }), /already have/);
-await rejects("rescheduling onto another booking", async () => {
-  const other = await m("public:createBooking", guest(4, A));
-  await m("public:rescheduleByToken", { token: other.cancelToken, start: B });
-}, /just taken/);
+const other = await m("public:createBooking", guest(4, A));
+await rejects("rescheduling onto another booking", () => m("public:rescheduleByToken", { token: other.cancelToken, start: B }), /just taken/);
+await m("public:cancelByToken", { token: other.cancelToken }); // leave nothing behind
 // The neighbouring slot is inside the booking's own buffer, so it is only open because the booking is ignored.
 const shift = B + 30 * 60_000;
 check("the neighbouring slot is offered while rescheduling", (await slotsFor(a.cancelToken)).includes(shift));
