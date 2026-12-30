@@ -43,6 +43,8 @@ through every service and every value.**
 | [Architecture](docs/architecture.md) | Layers, data model, auth, security |
 | [Feature guides](docs/README.md#feature-guides) | How each feature works and which problems it solves |
 | [Automated tests](docs/automated-tests.md) | What is covered; a known intermittent test-runner glitch |
+| [End-to-end checks and screenshots](docs/e2e-and-screenshots.md) | A script that drives the real backend (38 checks) and one that photographs every page |
+| [Screenshots](docs/screenshots/README.md) | Every page, desktop, dark mode and phone |
 | [Development log](docs/development-log.md) | What was built, problems met and how they were solved |
 | [Roadmap and limits](docs/roadmap.md) | What is not built, and what to do next |
 
@@ -54,6 +56,8 @@ through every service and every value.**
 | `npm run build` | Production build (needs the Convex URL and Clerk keys) |
 | `npm run lint` | ESLint |
 | `npm test` | 34 unit tests: slots, availability, usernames, invites, calendar feeds, booking limits |
+| `npm run e2e` | End-to-end check against a running Convex backend (see the docs) |
+| `npm run screenshots` | Regenerates `docs/screenshots/` from a running app |
 | `npx tsc --noEmit` | Type check |
 
 ## Project layout
@@ -64,7 +68,8 @@ components/   booking widget, slot picker, dashboard parts, shadcn/ui
 convex/       schema, backend functions, emails, calendar sync, webhooks
 convex/lib/   pure logic with unit tests: slots, availability, ics, ical, plan, usernames
 tests/        Vitest tests for convex/lib
-docs/         all documentation
+scripts/      end-to-end and screenshot scripts (Playwright)
+docs/         all documentation, including docs/screenshots/
 ```
 
 Scheduling logic lives in plain functions under `convex/lib/` so it is unit tested without a database. The only Convex
