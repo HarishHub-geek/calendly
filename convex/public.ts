@@ -87,7 +87,7 @@ export const createBooking = mutation({
   },
   handler: async (ctx, args) => {
     // Pretend it worked so bots don't learn they were caught.
-    if (args.website) return { cancelToken: crypto.randomUUID().replaceAll("-", "") };
+    if (args.website) return { cancelToken: crypto.randomUUID().replaceAll("-", ""), bookingId: "" };
 
     const guestName = args.guestName.trim();
     const guestEmail = args.guestEmail.trim().toLowerCase();
@@ -148,7 +148,7 @@ export const createBooking = mutation({
     });
     await ctx.scheduler.runAfter(0, internal.emails.sendForBooking, { bookingId, kind: "confirmed" });
     await scheduleReminder(ctx, bookingId, args.start);
-    return { cancelToken };
+    return { cancelToken, bookingId };
   },
 });
 

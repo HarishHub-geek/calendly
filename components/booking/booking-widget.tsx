@@ -33,7 +33,7 @@ export function BookingWidget({ host, eventType }: Props) {
   const [timezone, setTimezone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [slot, setSlot] = useState<number>();
   const [step, setStep] = useState<"pick" | "form" | "done">("pick");
-  const [cancelToken, setCancelToken] = useState<string>();
+  const [booked, setBooked] = useState<{ cancelToken: string; bookingId: string }>();
 
   const timeFmt = new Intl.DateTimeFormat(undefined, { timeZone: timezone, hour: "numeric", minute: "2-digit" });
   const dayFmt = new Intl.DateTimeFormat(undefined, { timeZone: timezone, weekday: "long", day: "numeric", month: "long" });
@@ -88,16 +88,16 @@ export function BookingWidget({ host, eventType }: Props) {
               questions={eventType.questions}
               slot={slot}
               timezone={timezone}
-              onBooked={(token) => {
-                setCancelToken(token);
+              onBooked={(result) => {
+                setBooked(result);
                 setStep("done");
               }}
               onTaken={() => setStep("pick")}
             />
           )}
 
-          {step === "done" && slot && cancelToken && (
-            <Confirmation host={host} title={eventType.title} slot={slot} durationMinutes={eventType.durationMinutes} when={`${dayFmt.format(slot)}, ${timeFmt.format(slot)}`} cancelToken={cancelToken} />
+          {step === "done" && slot && booked && (
+            <Confirmation host={host} title={eventType.title} slot={slot} durationMinutes={eventType.durationMinutes} when={`${dayFmt.format(slot)}, ${timeFmt.format(slot)}`} booked={booked} />
           )}
         </section>
       </div>
@@ -117,7 +117,7 @@ function BookingForm({
   questions: { label: string; required: boolean }[];
   slot: number;
   timezone: string;
-  onBooked: (cancelToken: string) => void;
+  onBooked: (booked: { cancelToken: string; bookingId: string }) => void;
   onTaken: () => void;
 }) {
   const createBooking = useMutation(api.public.createBooking);
@@ -132,7 +132,7 @@ function BookingForm({
     e.preventDefault();
     setSubmitting(true);
     try {
-      const { cancelToken } = await createBooking({
+      const booked = await createBooking({
         eventTypeId,
         start: slot,
         guestName: name,
@@ -142,7 +142,7 @@ function BookingForm({
         website: honeypot,
         answers: questions.map((q, i) => ({ label: q.label, value: answers[i] })),
       });
-      onBooked(cancelToken);
+      onBooked(booked);
     } catch (err) {
       const message = errorMessage(err);
       toast.error(message);
@@ -203,18 +203,19 @@ function Confirmation({
   slot,
   durationMinutes,
   when,
-  cancelToken,
+  booked,
 }: {
   host: { name: string };
   title: string;
   slot: number;
   durationMinutes: number;
   when: string;
-  cancelToken: string;
+  booked: { cancelToken: string; bookingId: string };
 }) {
+  const { cancelToken, bookingId } = booked;
   function downloadInvite() {
     const ics = buildIcs({
-      uid: cancelToken,
+      uid: bookingId || cancelToken, // same id as the emailed invite, so calendars treat them as one event
       start: slot,
       end: slot + durationMinutes * 60_000,
       title: `${title} with ${host.name}`,
