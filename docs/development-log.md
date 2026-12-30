@@ -128,6 +128,60 @@ webhooks). They are covered by the [manual testing guide](manual-testing.md) and
 All of `docs/` and the README were written at the end, from the code as it stands, including how to set up every service
 and a step-by-step manual test of every feature.
 
+## 7. Real-backend testing, screenshots and UI fixes
+
+**Goal:** finally exercise the code against a running backend instead of only reasoning about it, photograph every page,
+and improve whatever the pictures showed.
+
+### Running the real backend without any accounts
+- Convex can run a private local deployment (`CONVEX_AGENT_MODE=anonymous npx convex dev`). It was started in a **separate copy
+  of the repository**, so the developer's own `.env.local` and running dev server were never touched.
+- First attempt failed because a Windows folder junction made Convex resolve packages outside the project; a real copy of
+  `node_modules` fixed it.
+- The auth config reads `CLERK_JWT_ISSUER_DOMAIN`, so a placeholder value was set to let the functions load.
+- A demo host, event types and bookings were seeded with `convex import`.
+
+### The backend e2e script (`scripts/e2e-backend.mjs`)
+- Drives `public:*` through the same client the browser uses.
+- **38 checks, all passing** on the first full run: slots only in the host's Berlin hours, buffers, double-booking refused,
+  validation messages, reschedule (including moving onto the booking's own buffer), cancel, honeypot, both spam caps.
+- The scheduler table confirmed that every booking queued a confirmation (completed) and a reminder (pending, 24 hours before,
+  with `expectedStart`).
+- The script left an extra booking behind, which showed up in the dashboard screenshots as "Guest 4"; it now cancels it.
+
+### The calendar path
+Needs a signed-in host, so it was driven with a temporary helper (not committed). Imported busy time blocked a slot and
+a booking attempt was refused; stale and unreachable feeds behaved as designed (error saved, last good data kept).
+
+### Screenshots (`scripts/screenshots.mjs`)
+- Uses `playwright-core` with the installed Chrome (no browser download).
+- **Problem:** Chrome could not open any page with placeholder Clerk keys: Clerk's middleware redirected to a handshake on
+  a domain that does not exist. **Fix:** present the cookies Clerk sets for a signed-out visitor (`__client_uat=0`,
+  `__clerk_db_jwt`), which makes it skip the handshake.
+- **Problem:** the dashboard needs a signed-in user and there is no Clerk app here. **Fix (throwaway copy only):** a tiny local
+  OIDC provider (discovery, JWKS and a signed token, about 25 lines of Node) plus swapping Clerk's provider for Convex's
+  generic one. Convex verified the token like any other, so the pages showed real data. Nothing of this is in the repository.
+- The guest part of the script uses the real UI end to end (pick, fill, book, manage, reschedule, cancel), so it doubles as
+  a UI smoke test.
+- 31 screenshots: guest flow, every host page, dark mode, phone width. Sign-in and sign-up are labelled `frame-only` because
+  Clerk's form cannot load with placeholder keys.
+
+### Improvements driven by looking at the screenshots
+| What the pictures showed | Change |
+| --- | --- |
+| Confirmation and manage pages gave a time with no time zone. A guest in another zone could misread it. | Both now state the zone ("Asia/Calcutta time"). |
+| Dashboard times had no zone, and a host cannot tell what time it is for the guest. | A line says which zone the times are in; the guest's local time shows when it differs. |
+| On a phone each booking card was very tall (the date badge sat on its own row). | Compact rows with the badge beside the text and a full-width cancel button. |
+| On the 30th of a month the calendar shows an almost empty month. | If a month has no open times, the picker moves on to the next one (up to 3 months) unless the guest has already navigated. |
+| The onboarding screenshot showed the dashboard (the demo user had already onboarded). | The script takes a second session for a user who has not finished onboarding. |
+
+### Honest notes
+- The local backend could not reach the internet for the calendar-feed fetch, so that part was tested through the internal
+  store function, not a real Google feed.
+- Email sending was not exercised (no Resend key); the jobs ran and skipped sending as designed.
+- Stripe and Clerk were not exercised.
+- The test-runner glitch from section 4 happened again during this work and again cleared on rerun.
+
 ## Commit history at a glance
 
 | Phase | Commits (approx.) | Examples |
@@ -139,3 +193,4 @@ and a step-by-step manual test of every feature.
 | Housekeeping | 5 | `write a real readme`, `run typecheck, lint and tests in CI`, `track the env example file` |
 | Calendar check | 8 | `parse busy time out of ical feeds, with tests`, `sync calendar feeds on connect and every 15 minutes` |
 | Polish and docs | several | `use the booking id in add-to-calendar...`, documentation commits |
+| E2E, screenshots, UI fixes | about 10 | `add backend e2e script...`, `show the time zone on the confirmation and manage pages`, `jump to the next month...` |
